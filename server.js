@@ -47,25 +47,39 @@ app.post("/api/students", (req, res) => {
     });
 });
 // UPDATE STUDENT
+// UPDATE STUDENT
 app.put("/api/students/:id", (req, res) => {
     const { name, email, course, phone } = req.body;
-    const sql = "UPDATE students SET name=?, email=?, course=?, phone=? WHERE id=?";
+    const id = req.params.id;
 
-    db.query(sql, [name, email, course, phone, req.params.id], (err, result) => {
-        if (err) return res.status(500).json({ message: err.message });
-        res.json({ message: "Student updated successfully!" });
+    if (!name || !email || !course || !phone) {
+        return res.status(400).json({
+            message: "All fields are required!"
+        });
+    }
+
+    const sql = `
+        UPDATE students
+        SET name = ?, email = ?, course = ?, phone = ?
+        WHERE id = ?
+    `;
+
+    db.query(sql, [name, email, course, phone, id], (err, result) => {
+        if (err) {
+            console.log("Update Error:", err);
+            return res.status(500).json({
+                message: err.message
+            });
+        }
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                message: "Student ID not found!"
+            });
+        }
+
+        res.json({
+            message: "Student updated successfully!"
+        });
     });
-});
-
-// DELETE STUDENT
-app.delete("/api/students/:id", (req, res) => {
-    db.query("DELETE FROM students WHERE id=?", [req.params.id], (err, result) => {
-        if (err) return res.status(500).json({ message: err.message });
-        res.json({ message: "Student deleted successfully!" });
-    });
-});
-
-
-app.listen(5000, () => {
-    console.log("Server running at http://localhost:5000");
 });
